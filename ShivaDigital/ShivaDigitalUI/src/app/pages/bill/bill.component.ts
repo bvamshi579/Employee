@@ -22,6 +22,8 @@ export class BillComponent implements OnInit {
   customers: Customer[] = [];
   bills: Bill[] = [];
   searchBills: Bill[] = [];
+  searchBillId = '';
+  searchMobileNumber = '';
   searchFromDate = '';
   searchToDate = '';
   searchLoading = false;
@@ -159,6 +161,16 @@ export class BillComponent implements OnInit {
       this.searchToDate = this.formatDateOnly(to);
   }
 
+  resetSearch() {
+    this.searchBillId = '';
+    this.searchMobileNumber = '';
+    this.searchDueOnly = false;
+    this.searchGridFilter = '';
+    this.searchGridPage = 1;
+    this.setDefaultSearchDateRange();
+    this.loadSearchBills();
+  }
+
   private formatDateOnly(date: Date): string {
     const pad = (value: number) => String(value).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -201,6 +213,62 @@ export class BillComponent implements OnInit {
     this.paymentError = '';
     this.selectedSearchBill = null;
     this.selectedPaymentBill = null;
+
+    const billIdTerm = this.searchBillId.trim();
+    if (billIdTerm) {
+      const billId = Number(billIdTerm);
+      if (!Number.isInteger(billId) || billId <= 0) {
+        this.searchLoading = false;
+        this.searchError = 'Enter a valid Bill ID.';
+        return;
+      }
+
+      this.searchDueOnly = false;
+      this.searchGridFilter = '';
+      this.searchGridPage = 1;
+      this.billService.getBill(billId).subscribe({
+        next: (bill) => {
+          this.searchBills = this.searchMode === 'payment-search' && bill.AdvancePayments?.length
+            ? bill.AdvancePayments.map((payment) => ({
+                ...bill,
+                PaymentDate: payment.PaymentDate,
+                PaymentAmount: payment.AmountPaid,
+                PaymentMethod: payment.PaymentMethod || 'Others'
+              })).sort((a, b) => {
+                const aTime = a.PaymentDate ? new Date(a.PaymentDate).getTime() : 0;
+                const bTime = b.PaymentDate ? new Date(b.PaymentDate).getTime() : 0;
+                return bTime - aTime;
+              })
+            : [bill];
+          this.searchLoading = false;
+        },
+        error: () => {
+          this.searchBills = [];
+          this.searchLoading = false;
+          this.searchError = 'Unable to load the bill for the entered Bill ID.';
+        }
+      });
+      return;
+    }
+
+    const mobileNumberTerm = this.searchMobileNumber.trim();
+    if (mobileNumberTerm) {
+      this.searchDueOnly = false;
+      this.searchGridFilter = '';
+      this.searchGridPage = 1;
+      this.billService.searchBillsByMobile(mobileNumberTerm, this.searchMode === 'payment-search').subscribe({
+        next: (data) => {
+          this.searchBills = data || [];
+          this.searchLoading = false;
+        },
+        error: () => {
+          this.searchBills = [];
+          this.searchLoading = false;
+          this.searchError = 'Unable to search bills by mobile number.';
+        }
+      });
+      return;
+    }
 
     const lookup = this.searchMode === 'payment-search'
       ? this.billService.searchBillsByPaymentDate(this.searchFromDate, this.searchToDate)

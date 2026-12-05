@@ -44,6 +44,11 @@
   gap: 0.35rem;
 }
 
+.search-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .form-group.wide {
   grid-column: 1 / -1;
 }

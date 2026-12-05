@@ -40,6 +40,14 @@ public class BillsController : ControllerBase
         return Ok(bills);
     }
 
+    [HttpGet("search/by-mobile")]
+    public async Task<ActionResult<IEnumerable<Bill>>> SearchByMobile([FromQuery] string? mobileNumber, [FromQuery] bool paymentSearch = false)
+    {
+        if (string.IsNullOrWhiteSpace(mobileNumber)) return BadRequest("Mobile number is required.");
+        var bills = await _repository.SearchByMobileAsync(mobileNumber.Trim(), paymentSearch);
+        return Ok(bills);
+    }
+
     [HttpGet("sheets/{sheetType}")]
     public async Task<ActionResult<IEnumerable<SheetOption>>> GetSheets(string sheetType)
     {

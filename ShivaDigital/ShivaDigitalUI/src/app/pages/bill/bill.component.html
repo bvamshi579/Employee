@@ -4,6 +4,14 @@
     <h3>Search Bills by {{ searchMode === 'payment-search' ? 'Payment Date' : 'Booking Date' }}</h3>
     <div class="form-grid">
       <div class="form-group">
+        <label>Bill ID</label>
+        <input type="text" inputmode="numeric" [(ngModel)]="searchBillId" placeholder="Enter bill ID" />
+      </div>
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" inputmode="tel" [(ngModel)]="searchMobileNumber" placeholder="Enter mobile number" />
+      </div>
+      <div class="form-group">
         <label>From date</label>
         <input type="date" [(ngModel)]="searchFromDate" />
       </div>
@@ -17,7 +25,10 @@
       </div>
       <div class="form-group">
         <label>&nbsp;</label>
-        <button type="button" (click)="loadSearchBills()">Search</button>
+        <div class="search-actions">
+          <button type="button" (click)="loadSearchBills()">Search</button>
+          <button type="button" (click)="resetSearch()">Reset</button>
+        </div>
       </div>
     </div>
 
@@ -78,10 +89,8 @@
       </table>
     </div>
 
-    
-
     <div class="empty-state" *ngIf="!searchLoading && !searchBills.length">
-      No bills found for the selected date range.
+      {{ searchBillId.trim() ? 'No bill found for the entered Bill ID.' : searchMobileNumber.trim() ? 'No bills found for the entered mobile number.' : 'No bills found for the selected date range.' }}
     </div>
 
     <div class="empty-state" *ngIf="!searchLoading && searchBills.length && !filteredSearchBills.length && !selectedSearchBill">

@@ -115,6 +115,13 @@ export class BillService {
     return this.http.get<Bill[]>(`${this.apiUrl}/search/payments`, { params });
   }
 
+  searchBillsByMobile(mobileNumber: string, paymentSearch: boolean): Observable<Bill[]> {
+    const params = new HttpParams()
+      .set('mobileNumber', mobileNumber)
+      .set('paymentSearch', String(paymentSearch));
+    return this.http.get<Bill[]>(`${this.apiUrl}/search/by-mobile`, { params });
+  }
+
   getSheets(sheetType: string): Observable<SheetOption[]> {
     return this.http.get<SheetOption[]>(`${this.apiUrl}/sheets/${sheetType}`);
   }

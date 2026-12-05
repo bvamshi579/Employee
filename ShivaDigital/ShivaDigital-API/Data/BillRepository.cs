@@ -212,6 +212,54 @@ public class BillRepository
         return result;
     }
 
+    public async Task<List<Bill>> SearchByMobileAsync(string mobileNumber, bool paymentSearch)
+    {
+        var result = new List<Bill>();
+        await using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(@"
+            SELECT b.BillID, b.CustomerID, c.CustomerName, c.MobileNumber, b.BillDate, p.PaymentDate, p.AmountPaid AS PaymentAmount, p.PaymentMethod, b.Files, b.FileSize, b.BookingTime, b.DeliveryTime, b.Total, b.Advance, b.BalancePaid, b.Discount, b.BillType, b.CorrectionUserID, u.Name AS CorrectionUserName
+            FROM dbo.vvtblBill b
+            LEFT JOIN dbo.vvtblCustomers c ON c.CustomerID = b.CustomerID
+            LEFT JOIN dbo.vvtblCorrectionUsers u ON u.CorrectionUserID = b.CorrectionUserID
+            LEFT JOIN dbo.vvtblBillPayment p ON p.BillID = b.BillID AND @PaymentSearch = 1
+            WHERE c.MobileNumber = @MobileNumber
+              AND (@PaymentSearch = 0 OR p.BillPaymentID IS NOT NULL)
+            ORDER BY CASE WHEN @PaymentSearch = 1 THEN p.PaymentDate END DESC, b.BillID DESC", connection);
+        command.Parameters.Add("@MobileNumber", SqlDbType.VarChar, 50).Value = mobileNumber;
+        command.Parameters.Add("@PaymentSearch", SqlDbType.Bit).Value = paymentSearch;
+
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            result.Add(new Bill
+            {
+                BillID = reader.IsDBNull(reader.GetOrdinal("BillID")) ? null : reader.GetInt32(reader.GetOrdinal("BillID")),
+                CustomerID = reader.IsDBNull(reader.GetOrdinal("CustomerID")) ? null : reader.GetInt32(reader.GetOrdinal("CustomerID")),
+                CustomerName = reader.IsDBNull(reader.GetOrdinal("CustomerName")) ? null : reader.GetString(reader.GetOrdinal("CustomerName")),
+                MobileNumber = reader.IsDBNull(reader.GetOrdinal("MobileNumber")) ? null : reader.GetString(reader.GetOrdinal("MobileNumber")),
+                BillDate = reader.IsDBNull(reader.GetOrdinal("BillDate")) ? null : reader.GetDateTime(reader.GetOrdinal("BillDate")),
+                PaymentDate = reader.IsDBNull(reader.GetOrdinal("PaymentDate")) ? null : reader.GetDateTime(reader.GetOrdinal("PaymentDate")),
+                PaymentAmount = reader.IsDBNull(reader.GetOrdinal("PaymentAmount")) ? null : reader.GetInt32(reader.GetOrdinal("PaymentAmount")),
+                PaymentMethod = reader.IsDBNull(reader.GetOrdinal("PaymentMethod")) ? null : reader.GetString(reader.GetOrdinal("PaymentMethod")),
+                Files = reader.IsDBNull(reader.GetOrdinal("Files")) ? null : reader.GetString(reader.GetOrdinal("Files")),
+                FileSize = reader.IsDBNull(reader.GetOrdinal("FileSize")) ? null : reader.GetInt32(reader.GetOrdinal("FileSize")),
+                BookingTime = reader.IsDBNull(reader.GetOrdinal("BookingTime")) ? null : reader.GetDateTime(reader.GetOrdinal("BookingTime")),
+                DeliveryTime = reader.IsDBNull(reader.GetOrdinal("DeliveryTime")) ? null : reader.GetDateTime(reader.GetOrdinal("DeliveryTime")),
+                Total = reader.IsDBNull(reader.GetOrdinal("Total")) ? null : reader.GetDouble(reader.GetOrdinal("Total")),
+                Advance = reader.IsDBNull(reader.GetOrdinal("Advance")) ? null : reader.GetDouble(reader.GetOrdinal("Advance")),
+                BalancePaid = reader.IsDBNull(reader.GetOrdinal("BalancePaid")) ? null : reader.GetInt32(reader.GetOrdinal("BalancePaid")),
+                Discount = reader.IsDBNull(reader.GetOrdinal("Discount")) ? null : reader.GetInt32(reader.GetOrdinal("Discount")),
+                BillType = reader.IsDBNull(reader.GetOrdinal("BillType")) ? null : reader.GetString(reader.GetOrdinal("BillType")),
+                CorrectionUserID = reader.IsDBNull(reader.GetOrdinal("CorrectionUserID")) ? null : reader.GetInt32(reader.GetOrdinal("CorrectionUserID")),
+                CorrectionUserName = reader.IsDBNull(reader.GetOrdinal("CorrectionUserName")) ? null : reader.GetString(reader.GetOrdinal("CorrectionUserName"))
+            });
+        }
+
+        return result;
+    }
+
     public async Task<List<SheetOption>> GetSheetsAsync(string sheetType)
     {
         var result = new List<SheetOption>();
